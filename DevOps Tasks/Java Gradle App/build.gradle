@@ -1,0 +1,29 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.example'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // JUnit for testing
+    testImplementation 'junit:junit:4.13.2'
+
+    // Example dependency: Apache Commons Lang
+    implementation 'org.apache.commons:commons-lang3:3.12.0'
+}
+
+application {
+    // Main entry point
+    mainClass = 'com.example.app.App'
+}
+
+// Enable JUnit tests
+test {
+    useJUnit()
+}

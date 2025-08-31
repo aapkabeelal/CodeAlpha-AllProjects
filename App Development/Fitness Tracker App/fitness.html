@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitness Tracker App</title>
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --panel: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #3b82f6;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    h2 { margin-top: 0; font-size: 1.2rem; }
+    label { display: block; font-size: .9rem; margin: 8px 0 4px; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+    }
+
+    button {
+      background: var(--primary);
+      border: none;
+      color: white;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:active { transform: translateY(1px); }
+
+    .summary { display: grid; gap: 12px; }
+    .summary-card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: center;
+    }
+    .summary-card h3 { margin: 0; font-size: 1.2rem; }
+    .summary-card p { margin: 0; font-size: .9rem; color: var(--muted); }
+
+    .list { margin-top: 20px; max-height: 250px; overflow-y: auto; }
+    .item {
+      border: 1px solid #e5e7eb;
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .item small { color: var(--muted); }
+
+    .progress-bar {
+      height: 14px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width .3s ease;
+    }
+
+    canvas { max-width: 100%; }
+
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>Fitness Tracker App</header>
+
+  <div class="app">
+    <!-- Dashboard -->
+    <section class="panel">
+      <h2>Dashboard</h2>
+      <div class="summary">
+        <div class="summary-card">
+          <h3 id="stepsTotal">0</h3>
+          <p>Steps Today</p>
+          <div class="progress-bar"><div class="progress" id="stepsProgress"></div></div>
+        </div>
+        <div class="summary-card">
+          <h3 id="caloriesTotal">0</h3>
+          <p>Calories Burned</p>
+          <div class="progress-bar"><div class="progress" id="caloriesProgress"></div></div>
+        </div>
+        <div class="summary-card">
+          <h3 id="workoutsTotal">0</h3>
+          <p>Workouts</p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:20px;">Weekly Progress</h2>
+      <canvas id="chart" height="200"></canvas>
+    </section>
+
+    <!-- Add Activity -->
+    <aside class="panel">
+      <h2>Add Activity</h2>
+      <form id="activityForm">
+        <label for="date">Date</label>
+        <input type="date" id="date" required>
+
+        <label for="type">Type</label>
+        <select id="type" required>
+          <option value="steps">Steps</option>
+          <option value="workout">Workout</option>
+          <option value="calories">Calories</option>
+        </select>
+
+        <label for="value">Value</label>
+        <input type="number" id="value" placeholder="Enter value" required>
+
+        <button type="submit">Add Activity</button>
+      </form>
+
+      <div class="list" id="activityList"></div>
+    </aside>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const STORAGE_KEY = 'fitness_data_v1';
+    function loadData(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      try { return raw ? JSON.parse(raw) : []; } catch { return []; }
+    }
+    function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+    let activities = loadData();
+
+    const stepsTotalEl = document.getElementById('stepsTotal');
+    const caloriesTotalEl = document.getElementById('caloriesTotal');
+    const workoutsTotalEl = document.getElementById('workoutsTotal');
+    const stepsProgress = document.getElementById('stepsProgress');
+    const caloriesProgress = document.getElementById('caloriesProgress');
+    const activityList = document.getElementById('activityList');
+    const form = document.getElementById('activityForm');
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    // Chart setup
+    let chart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Calories Burned', data: [], backgroundColor: '#3b82f6' }] },
+      options: { scales: { y: { beginAtZero: true } } }
+    });
+
+    function render(){
+      const today = new Date().toISOString().slice(0,10);
+      let steps = 0, calories = 0, workouts = 0;
+
+      activityList.innerHTML = '';
+      activities.forEach((act,i)=>{
+        if(act.date === today){
+          if(act.type==='steps') steps += act.value;
+          if(act.type==='calories') calories += act.value;
+          if(act.type==='workout') workouts += 1;
+        }
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<div><strong>${act.type}</strong>: ${act.value} <br><small>${act.date}</small></div>`;
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.style.background = 'var(--danger)';
+        del.addEventListener('click',()=>{ activities.splice(i,1); saveData(activities); render(); });
+        div.appendChild(del);
+        activityList.appendChild(div);
+      });
+
+      stepsTotalEl.textContent = steps;
+      caloriesTotalEl.textContent = calories;
+      workoutsTotalEl.textContent = workouts;
+
+      stepsProgress.style.width = Math.min(100, steps/10000*100) + '%';
+      caloriesProgress.style.width = Math.min(100, calories/2000*100) + '%';
+
+      // weekly chart (last 7 days)
+      const last7 = [...Array(7)].map((_,i)=>{
+        const d = new Date();
+        d.setDate(d.getDate()-i);
+        return d.toISOString().slice(0,10);
+      }).reverse();
+      const cals = last7.map(d=>activities.filter(a=>a.date===d && a.type==='calories').reduce((s,a)=>s+a.value,0));
+      chart.data.labels = last7;
+      chart.data.datasets[0].data = cals;
+      chart.update();
+    }
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const date = document.getElementById('date').value;
+      const type = document.getElementById('type').value;
+      const value = Number(document.getElementById('value').value);
+      if(!date || !type || !value) return;
+      activities.push({date,type,value});
+      saveData(activities);
+      form.reset();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

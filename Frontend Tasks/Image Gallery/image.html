@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .gallery-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .filter-buttons {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            margin: 5px;
+            border: none;
+            background-color: #3498db;
+            color: white;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .filter-btn.active {
+            background-color: #2c3e50;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .gallery-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .gallery-item:hover .gallery-img {
+            transform: scale(1.05);
+        }
+
+        .image-caption {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .gallery-item:hover .image-caption {
+            transform: translateY(0);
+        }
+
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .lightbox.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lightbox-img {
+            max-width: 90%;
+            max-height: 80vh;
+            object-fit: contain;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 35px;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #e74c3c;
+        }
+
+        .lightbox-nav {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 24px;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: background 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        #image-caption {
+            color: white;
+            text-align: center;
+            margin-top: 15px;
+            max-width: 80%;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .lightbox-img {
+                max-width: 95%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="gallery-container">
+        <h1>Photo Gallery</h1>
+        
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="nature">Nature</button>
+            <button class="filter-btn" data-filter="urban">Urban</button>
+            <button class="filter-btn" data-filter="people">People</button>
+        </div>
+        
+        <div class="gallery-grid">
+            <!-- Nature Images -->
+            <div class="gallery-item nature" data-index="0">
+                <img src="https://images.unsplash.com/photo-1501854140801-50d01698950b?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Forest" class="gallery-img">
+                <div class="image-caption">Sunrise in the forest</div>
+            </div>
+            <div class="gallery-item nature" data-index="1">
+                <img src="https://images.unsplash.com/photo-1505142468610-359e7d316be0?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Mountain" class="gallery-img">
+                <div class="image-caption">Snowy mountain peak</div>
+            </div>
+            <div class="gallery-item nature" data-index="2">
+                <img src="https://images.unsplash.com/photo-1470114716159-e389f8712fda?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Beach" class="gallery-img">
+                <div class="image-caption">Tropical beach sunset</div>
+            </div>
+            
+            <!-- Urban Images -->
+            <div class="gallery-item urban" data-index="3">
+                <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="City" class="gallery-img">
+                <div class="image-caption">City skyline at dusk</div>
+            </div>
+            <div class="gallery-item urban" data-index="4">
+                <img src="https://images.unsplash.com/photo-1444723121867-7a241cacace9?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Bridge" class="gallery-img">
+                <div class="image-caption">Urban bridge architecture</div>
+            </div>
+            <div class="gallery-item urban" data-index="5">
+                <img src="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Street" class="gallery-img">
+                <div class="image-caption">City street view</div>
+            </div>
+            
+            <!-- People Images -->
+            <div class="gallery-item people" data-index="6">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Portrait" class="gallery-img">
+                <div class="image-caption">Man smiling</div>
+            </div>
+            <div class="gallery-item people" data-index="7">
+                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Woman" class="gallery-img">
+                <div class="image-caption">Woman portrait</div>
+            </div>
+            <div class="gallery-item people" data-index="8">
+                <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Couple" class="gallery-img">
+                <div class="image-caption">Couple walking</div>
+            </div>
+        </div>
+        
+        <div class="lightbox" id="lightbox">
+            <span class="close-btn">&times;</span>
+            <img class="lightbox-img" id="lightbox-img" src="" alt="">
+            <div class="lightbox-nav">
+                <button class="nav-btn prev-btn">&#10094;</button>
+                <button class="nav-btn next-btn">&#10095;</button>
+            </div>
+            <div class="image-caption" id="image-caption"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const galleryItems = document.querySelectorAll('.gallery-item');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const closeBtn = document.querySelector('.close-btn');
+            const nextBtn = document.querySelector('.next-btn');
+            const prevBtn = document.querySelector('.prev-btn');
+            const captionElement = document.getElementById('image-caption');
+
+            let currentImageIndex = 0;
+            let filteredItems = Array.from(galleryItems);
+
+            // Filter images
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active button
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    const filter = button.getAttribute('data-filter');
+                    
+                    galleryItems.forEach(item => {
+                        if (filter === 'all' || item.classList.contains(filter)) {
+                            item.style.display = 'block';
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+
+                    // Update filtered items array
+                    if (filter === 'all') {
+                        filteredItems = Array.from(galleryItems);
+                    } else {
+                        filteredItems = Array.from(galleryItems).filter(item => 
+                            item.classList.contains(filter)
+                        );
+                    }
+                });
+            });
+
+            // Open lightbox
+            function openLightbox(index) {
+                currentImageIndex = index;
+                updateLightbox();
+                lightbox.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            }
+
+            // Update lightbox content
+            function updateLightbox() {
+                const item = filteredItems[currentImageIndex];
+                const img = item.querySelector('.gallery-img');
+                const caption = item.querySelector('.image-caption');
+                
+                lightboxImg.src = img.src;
+                lightboxImg.alt = img.alt;
+                captionElement.textContent = caption.textContent;
+            }
+
+            // Close lightbox
+            closeBtn.addEventListener('click', () => {
+                lightbox.classList.remove('show');
+                document.body.style.overflow = 'auto';
+            });
+
+            // Next image
+            nextBtn.addEventListener('click', () => {
+                currentImageIndex = (currentImageIndex + 1) % filteredItems.length;
+                updateLightbox();
+            });
+
+            // Previous image
+            prevBtn.addEventListener('click', () => {
+                currentImageIndex = (currentImageIndex - 1 + filteredItems.length) % filteredItems.length;
+                updateLightbox();
+            });
+
+            // Add click event to all gallery items
+            galleryItems.forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    // Find the index in the filtered array
+                    const filter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
+                    if (filter === 'all') {
+                        currentImageIndex = index;
+                    } else {
+                        const filteredArray = Array.from(galleryItems).filter(item => 
+                            item.classList.contains(filter)
+                        );
+                        currentImageIndex = filteredArray.findIndex(el => el === item);
+                    }
+                    openLightbox(currentImageIndex);
+                });
+            });
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (!lightbox.classList.contains('show')) return;
+                
+                if (e.key === 'Escape') {
+                    lightbox.classList.remove('show');
+                    document.body.style.overflow = 'auto';
+                } else if (e.key === 'ArrowRight') {
+                    currentImageIndex = (currentImageIndex + 1) % filteredItems.length;
+                    updateLightbox();
+                } else if (e.key === 'ArrowLeft') {
+                    currentImageIndex = (currentImageIndex - 1 + filteredItems.length) % filteredItems.length;
+                    updateLightbox();
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

@@ -1,0 +1,20 @@
+version: "3.9"
+
+services:
+  webserver:
+    image: nginx:alpine        # ✅ Lightweight Nginx base image
+    container_name: mywebserver
+    ports:
+      - "8080:80"              # ✅ Map host port 8080 → container port 80
+    volumes:
+      - ./html:/usr/share/nginx/html  # ✅ Mount custom HTML folder
+    healthcheck:               # ✅ Container health monitoring
+      test: ["CMD", "wget", "-qO-", "http://localhost:80"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: always            # ✅ Auto-restart if server crashes
+
+# Optional: Define persistent volume (for advanced use)
+volumes:
+  html:

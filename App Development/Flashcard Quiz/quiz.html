@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Quiz App</title>
+  <style>
+    :root {
+      --bg: #0f172a;          /* slate-900 */
+      --panel: #111827;       /* gray-900 */
+      --card: #0b1220;        /* deep blue */
+      --text: #e5e7eb;        /* gray-200 */
+      --muted: #94a3b8;       /* slate-400 */
+      --primary: #3b82f6;     /* blue-500 */
+      --primary-700: #1d4ed8; /* blue-700 */
+      --danger: #ef4444;      /* red-500 */
+      --warning: #f59e0b;     /* amber-500 */
+      --success: #22c55e;     /* green-500 */
+      --ring: rgba(59,130,246,.25);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 20% 0%, #0b1530, var(--bg));
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));
+      border: 1px solid rgba(148,163,184,.15);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.02);
+    }
+
+    /* FLASHCARD AREA */
+    .card-wrap {
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      min-height: 560px;
+    }
+
+    .flashcard {
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+      border: 1px solid rgba(148,163,184,.12);
+      border-radius: calc(var(--radius) - 4px);
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      position: relative;
+      user-select: none;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .flashcard:hover { box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+
+    .q, .a {
+      font-size: 1.25rem;
+      line-height: 1.6;
+      max-width: 68ch;
+      white-space: pre-wrap;
+    }
+
+    .a { display: none; color: #d1fae5; }
+    .a.show { display: block; }
+    .q.hide { display: none; }
+
+    .badge {
+      position: absolute;
+      top: 12px; left: 12px;
+      font-size: .75rem;
+      color: var(--muted);
+      background: rgba(148,163,184,.08);
+      border: 1px solid rgba(148,163,184,.18);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(148,163,184,.25);
+      background: rgba(255,255,255,.02);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 600;
+      letter-spacing: .2px;
+      cursor: pointer;
+      transition: transform .08s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .btn:focus { outline: none; box-shadow: 0 0 0 4px var(--ring); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn.primary { background: var(--primary); border-color: var(--primary-700); }
+    .btn.danger { border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.1); }
+    .btn.success { border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.1); }
+    .btn.warning { border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.1); }
+
+    .progress { color: var(--muted); font-size: .95rem; }
+
+    /* SIDEBAR */
+    .side {
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+      max-height: 100%;
+    }
+
+    .form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px;
+    }
+    .input, .textarea {
+      width: 100%;
+      background: rgba(255,255,255,.02);
+      border: 1px solid rgba(148,163,184,.25);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .textarea { min-height: 64px; resize: vertical; }
+
+    .list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow: auto;
+      padding-right: 6px;
+    }
+    .item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid rgba(148,163,184,.2);
+      border-radius: 12px;
+      background: rgba(255,255,255,.02);
+    }
+    .item small { color: var(--muted); }
+
+    .hint { color: var(--muted); font-size: .85rem; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .card-wrap { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="title">Flashcard Quiz App</div>
+        <div class="sub">Study with customizable cards. Toggle answers, navigate, and manage your own deck.</div>
+      </div>
+      <div class="progress" id="progress">0 / 0</div>
+    </header>
+
+    <!-- MAIN FLASHCARD PANEL -->
+    <section class="panel card-wrap">
+      <div class="flashcard" id="flashcard" aria-live="polite">
+        <span class="badge" id="badge">Question</span>
+        <div class="q" id="question">No cards yet. Add one →</div>
+        <div class="a" id="answer"></div>
+      </div>
+
+      <div class="controls">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn" id="prevBtn" title="Previous (←)">◀ Previous</button>
+          <button class="btn" id="nextBtn" title="Next (→)">Next ▶</button>
+          <button class="btn primary" id="toggleBtn" title="Show or hide the answer">Show Answer</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn success" id="newBtn">Add New</button>
+          <button class="btn warning" id="editBtn">Edit This</button>
+          <button class="btn danger" id="deleteBtn">Delete This</button>
+        </div>
+      </div>
+
+      <p class="hint">Tips: Use ← and → keys to move between cards. Press <kbd>Space</kbd> to show/hide the answer. Your deck is saved in your browser (localStorage).</p>
+    </section>
+
+    <!-- SIDEBAR: ADD / EDIT + LIST -->
+    <aside class="panel side">
+      <h3 style="margin:6px 0 0;">Add / Edit Flashcard</h3>
+      <form class="form" id="cardForm">
+        <input type="hidden" id="editIndex" value="" />
+        <div class="field">
+          <label for="qInput">Question</label>
+          <textarea id="qInput" class="textarea" placeholder="Enter the question..." required></textarea>
+        </div>
+        <div class="field">
+          <label for="aInput">Answer</label>
+          <textarea id="aInput" class="textarea" placeholder="Enter the answer..." required></textarea>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn primary" type="submit" id="saveBtn">Save Card</button>
+          <button class="btn" type="button" id="resetBtn">Clear</button>
+        </div>
+      </form>
+
+      <h3 style="margin:10px 0 0;">All Flashcards</h3>
+      <div class="list" id="cardList" aria-label="Flashcard list"></div>
+    </aside>
+  </div>
+
+  <script>
+    // --- Data & Storage ---
+    const STORAGE_KEY = 'flashcards_v1';
+    const sample = [
+      { q: 'What does HTML stand for?', a: 'HyperText Markup Language' },
+      { q: 'What does CSS control?', a: 'The visual style (layout, colors, fonts) of a webpage' },
+      { q: 'What keyword declares a block-scoped variable in JavaScript?', a: 'let (and const for constants)' }
+    ];
+
+    function loadDeck() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      try { return raw ? JSON.parse(raw) : sample.slice(); } catch { return sample.slice(); }
+    }
+    function saveDeck(deck) { localStorage.setItem(STORAGE_KEY, JSON.stringify(deck)); }
+
+    // --- State ---
+    let deck = loadDeck();
+    let index = 0;
+    let showingAnswer = false;
+
+    // --- Elements ---
+    const questionEl = document.getElementById('question');
+    const answerEl = document.getElementById('answer');
+    const badgeEl = document.getElementById('badge');
+    const progressEl = document.getElementById('progress');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const newBtn = document.getElementById('newBtn');
+    const editBtn = document.getElementById('editBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const qInput = document.getElementById('qInput');
+    const aInput = document.getElementById('aInput');
+    const editIndex = document.getElementById('editIndex');
+    const cardForm = document.getElementById('cardForm');
+    const cardList = document.getElementById('cardList');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // --- Render Functions ---
+    function renderCard() {
+      const hasCards = deck.length > 0;
+      const safeIndex = Math.min(Math.max(index, 0), Math.max(deck.length - 1, 0));
+      index = safeIndex;
+
+      progressEl.textContent = `${hasCards ? index + 1 : 0} / ${deck.length}`;
+      if (!hasCards) {
+        questionEl.textContent = 'No cards yet. Add one →';
+        answerEl.textContent = '';
+        setMode('question');
+        return;
+      }
+      const card = deck[index];
+      questionEl.textContent = card.q;
+      answerEl.textContent = card.a;
+      setMode(showingAnswer ? 'answer' : 'question');
+    }
+
+    function setMode(mode) {
+      showingAnswer = mode === 'answer';
+      if (showingAnswer) {
+        questionEl.classList.add('hide');
+        answerEl.classList.add('show');
+        toggleBtn.textContent = 'Hide Answer';
+        badgeEl.textContent = 'Answer';
+      } else {
+        questionEl.classList.remove('hide');
+        answerEl.classList.remove('show');
+        toggleBtn.textContent = 'Show Answer';
+        badgeEl.textContent = 'Question';
+      }
+    }
+
+    function renderList() {
+      cardList.innerHTML = '';
+      if (deck.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'item';
+        empty.innerHTML = '<small>No flashcards yet. Add your first one above.</small>';
+        cardList.appendChild(empty);
+        return;
+      }
+      deck.forEach((c, i) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const preview = document.createElement('small');
+        preview.textContent = c.q.length > 60 ? c.q.slice(0, 60) + '…' : c.q;
+        const edit = document.createElement('button');
+        edit.className = 'btn';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', () => startEdit(i));
+        const del = document.createElement('button');
+        del.className = 'btn danger';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => deleteAt(i));
+        div.appendChild(preview);
+        div.appendChild(edit);
+        div.appendChild(del);
+        cardList.appendChild(div);
+      });
+    }
+
+    // --- CRUD ---
+    function addCard(q, a) {
+      deck.push({ q: q.trim(), a: a.trim() });
+      saveDeck(deck);
+      index = deck.length - 1;
+      setMode('question');
+      renderAll();
+    }
+
+    function updateCard(i, q, a) {
+      if (i < 0 || i >= deck.length) return;
+      deck[i] = { q: q.trim(), a: a.trim() };
+      saveDeck(deck);
+      index = i;
+      setMode('question');
+      renderAll();
+    }
+
+    function deleteAt(i) {
+      if (i < 0 || i >= deck.length) return;
+      const confirmDel = confirm('Delete this flashcard?');
+      if (!confirmDel) return;
+      deck.splice(i, 1);
+      saveDeck(deck);
+      if (index >= deck.length) index = deck.length - 1;
+      setMode('question');
+      renderAll();
+    }
+
+    function startEdit(i) {
+      if (i < 0 || i >= deck.length) return;
+      const c = deck[i];
+      editIndex.value = String(i);
+      qInput.value = c.q;
+      aInput.value = c.a;
+      qInput.focus();
+    }
+
+    // --- Events ---
+    toggleBtn.addEventListener('click', () => setMode(showingAnswer ? 'question' : 'answer'));
+    prevBtn.addEventListener('click', () => { if (deck.length) { index = (index - 1 + deck.length) % deck.length; setMode('question'); renderAll(); } });
+    nextBtn.addEventListener('click', () => { if (deck.length) { index = (index + 1) % deck.length; setMode('question'); renderAll(); } });
+
+    newBtn.addEventListener('click', () => {
+      editIndex.value = '';
+      qInput.value = '';
+      aInput.value = '';
+      qInput.focus();
+    });
+
+    editBtn.addEventListener('click', () => startEdit(index));
+
+    deleteBtn.addEventListener('click', () => deleteAt(index));
+
+    cardForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = qInput.value.trim();
+      const a = aInput.value.trim();
+      if (!q || !a) return alert('Both Question and Answer are required.');
+      const i = editIndex.value === '' ? -1 : Number(editIndex.value);
+      if (i === -1) addCard(q, a); else updateCard(i, q, a);
+      cardForm.reset();
+      editIndex.value = '';
+    });
+
+    resetBtn.addEventListener('click', () => {
+      cardForm.reset();
+      editIndex.value = '';
+      qInput.focus();
+    });
+
+    // Keyboard shortcuts: arrows + space
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'ArrowLeft') { e.preventDefault(); prevBtn.click(); }
+      if (e.code === 'ArrowRight') { e.preventDefault(); nextBtn.click(); }
+      if (e.code === 'Space') { e.preventDefault(); toggleBtn.click(); }
+    });
+
+    // Initialize
+    function renderAll() { renderCard(); renderList(); }
+    renderAll();
+  </script>
+</body>
+</html>
